@@ -71,6 +71,7 @@ const rewardVisible = ref(false)
 const REWARD_ON_LOGIN_KEY = 'zlzchat_reward_on_login'
 const REWARD_IMG = '/reward.png'
 const GITHUB_URL = 'https://github.com/565800105/zlzchat'
+const APP_VERSION = 'V2026-11-30'
 
 function openReward() {
   rewardVisible.value = true
@@ -277,6 +278,7 @@ async function handleLogout() {
         </div>
 
         <div class="header-right">
+          <span class="app-version">{{ APP_VERSION }}</span>
           <span class="reward-entry" @click="openReward">
             <IconGift />
             赞赏码
@@ -636,6 +638,14 @@ async function handleLogout() {
 .app-main {
   background: #f4f6fb;
   min-width: 0;
+}
+
+/* 右上角版本号 */
+.app-version {
+  font-size: 13px;
+  color: #8a94a6;
+  white-space: nowrap;
+  user-select: none;
 }
 
 /* 右上角赞赏码入口 */

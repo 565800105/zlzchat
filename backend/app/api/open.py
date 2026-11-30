@@ -247,7 +247,9 @@ def article_list(
 @router.get("/getArticleDetail")
 def article_detail(articlesId: str, key: str | None = None, db: Session = Depends(get_db)):
     _check_key(key)
-    row = db.get(CnvpMpArticles, articlesId)
+    row = db.query(CnvpMpArticles).filter(
+        CnvpMpArticles.articles_id == articlesId, CnvpMpArticles.is_deleted == 0
+    ).first()
     if not row:
         raise ApiException("文章不存在", 404)
     from app.models.base import to_dict
@@ -316,7 +318,9 @@ def get_feed_article_all_list(
     _check_key(key)
     from sqlalchemy import select
 
-    sub = select(CnvpFeeds.wxs_id, CnvpFeeds.mp_name, CnvpFeeds.mp_cover).subquery()
+    sub = select(CnvpFeeds.wxs_id, CnvpFeeds.mp_name, CnvpFeeds.mp_cover).where(
+        CnvpFeeds.is_deleted == 0
+    ).subquery()
     stmt = (
         select(CnvpMpArticles, sub.c.mp_name, sub.c.mp_cover)
         .outerjoin(sub, CnvpMpArticles.wxs_id == sub.c.wxs_id)
@@ -343,7 +347,9 @@ def get_feed_article_list(
     _check_key(key)
     from sqlalchemy import select
 
-    sub = select(CnvpFeeds.wxs_id, CnvpFeeds.mp_name, CnvpFeeds.mp_cover).subquery()
+    sub = select(CnvpFeeds.wxs_id, CnvpFeeds.mp_name, CnvpFeeds.mp_cover).where(
+        CnvpFeeds.is_deleted == 0
+    ).subquery()
     stmt = (
         select(CnvpMpArticles, sub.c.mp_name, sub.c.mp_cover)
         .outerjoin(sub, CnvpMpArticles.wxs_id == sub.c.wxs_id)
@@ -370,7 +376,14 @@ def get_mp_classification(
     _check_key(key)
     from sqlalchemy import select
 
-    sub = select(CnvpFeeds.wxs_id, CnvpFeeds.mp_name, CnvpFeeds.mp_cover).subquery()
+    if not db.query(CnvpMpClassification).filter(
+        CnvpMpClassification.classification_id == classification_id,
+        CnvpMpClassification.is_deleted == 0,
+    ).first():
+        raise ApiException("分类不存在", 404)
+    sub = select(CnvpFeeds.wxs_id, CnvpFeeds.mp_name, CnvpFeeds.mp_cover).where(
+        CnvpFeeds.is_deleted == 0
+    ).subquery()
     details = (
         db.query(CnvpMpClassificationDetail.wxs_id)
         .filter(CnvpMpClassificationDetail.classification_id == classification_id)
@@ -424,7 +437,9 @@ def atom_feed(
 ):
     from sqlalchemy import select
 
-    feed = db.get(CnvpFeeds, feed_id)
+    feed = db.query(CnvpFeeds).filter(
+        CnvpFeeds.feed_id == feed_id, CnvpFeeds.is_deleted == 0
+    ).first()
     if not feed:
         raise ApiException("公众号不存在", 404)
     default_size = feed.show_count or get_config_int("rss.count", 50)
@@ -448,7 +463,13 @@ def _classification_articles(
     """取分类下文章：标题用分类名、条数默认用分类 show_count，返回 (标题, 文章, 图标)。"""
     from sqlalchemy import select
 
-    classification = db.get(CnvpMpClassification, classification_id)
+    classification = db.query(CnvpMpClassification).filter(
+        CnvpMpClassification.classification_id == classification_id,
+        CnvpMpClassification.is_deleted == 0,
+    ).first()
+    if not classification:
+        # 分类不存在或已删除：不对外提供该分类的订阅源
+        return f"分类 {classification_id}", [], None
     details = (
         db.query(CnvpMpClassificationDetail)
         .filter(CnvpMpClassificationDetail.classification_id == classification_id)
@@ -532,7 +553,9 @@ def rss_feed(
 ):
     from sqlalchemy import select
 
-    feed = db.get(CnvpFeeds, feed_id)
+    feed = db.query(CnvpFeeds).filter(
+        CnvpFeeds.feed_id == feed_id, CnvpFeeds.is_deleted == 0
+    ).first()
     if not feed:
         raise ApiException("公众号不存在", 404)
     default_size = feed.show_count or get_config_int("rss.count", 50)
@@ -613,9 +636,9 @@ def update_feed_status(wxsId: str, status: int, key: str | None = None, db: Sess
     """公众号切换是否自动拉取，wxsId 支持逗号分隔多个；status：1不拉取 2拉取。"""
     _check_key(key)
     ids = [x.strip() for x in wxsId.split(",") if x.strip()]
-    db.query(CnvpFeeds).filter(CnvpFeeds.wxs_id.in_(ids)).update(
-        {CnvpFeeds.status: status}, synchronize_session=False
-    )
+    db.query(CnvpFeeds).filter(
+        CnvpFeeds.wxs_id.in_(ids), CnvpFeeds.is_deleted == 0
+    ).update({CnvpFeeds.status: status}, synchronize_session=False)
     db.commit()
     return ok(msg="状态已更新")
 

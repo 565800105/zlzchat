@@ -37,7 +37,9 @@ def list_articles(
     db: Session = Depends(get_db),
     _: SysUser = Depends(get_current_user),
 ):
-    sub = select(CnvpFeeds.wxs_id, CnvpFeeds.mp_name, CnvpFeeds.mp_cover).subquery()
+    sub = select(CnvpFeeds.wxs_id, CnvpFeeds.mp_name, CnvpFeeds.mp_cover).where(
+        CnvpFeeds.is_deleted == 0
+    ).subquery()
     stmt = (
         select(CnvpMpArticles, sub.c.mp_name, sub.c.mp_cover)
         .outerjoin(sub, CnvpMpArticles.wxs_id == sub.c.wxs_id)

@@ -50,7 +50,9 @@ def list_logs(
         wxs_ids = {str(item["feed_name"]) for item in pending if item.get("feed_name")}
         name_map = {}
         if wxs_ids:
-            for row in db.query(CnvpFeeds).filter(CnvpFeeds.wxs_id.in_(wxs_ids)).all():
+            for row in db.query(CnvpFeeds).filter(
+                CnvpFeeds.wxs_id.in_(wxs_ids), CnvpFeeds.is_deleted == 0
+            ).order_by(CnvpFeeds.create_time.asc()).all():
                 if row.mp_name:
                     name_map[row.wxs_id] = row.mp_name
         for item in pending:

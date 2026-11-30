@@ -554,7 +554,9 @@ class WxReadService:
         wxs_id = str(book_info.get("bookId", "") or "")
         if not wxs_id:
             raise AccountError("无效的公众号数据")
-        if self.db.query(CnvpFeeds).filter(CnvpFeeds.wxs_id == wxs_id).first():
+        if self.db.query(CnvpFeeds).filter(
+            CnvpFeeds.wxs_id == wxs_id, CnvpFeeds.is_deleted == 0
+        ).first():
             raise AccountError("该公众号已添加！")
         row = CnvpFeeds(
             feed_id=uuid.uuid4().hex,
@@ -608,7 +610,9 @@ class WxReadService:
             raise AccountError("链接异常！")
         wxs_id = match.group(1)
 
-        if self.db.query(CnvpFeeds).filter(CnvpFeeds.wxs_id == wxs_id).first():
+        if self.db.query(CnvpFeeds).filter(
+            CnvpFeeds.wxs_id == wxs_id, CnvpFeeds.is_deleted == 0
+        ).first():
             raise AccountError("该公众号已添加！")
 
         # 2) 读取公众号详情
@@ -649,7 +653,9 @@ class WxReadService:
             original_id = str(mp.get("originalId", "")).replace("~", "_")
             if not original_id:
                 continue
-            if self.db.query(CnvpMpArticles).filter_by(original_id=original_id).first():
+            if self.db.query(CnvpMpArticles).filter(
+                CnvpMpArticles.original_id == original_id, CnvpMpArticles.is_deleted == 0
+            ).first():
                 continue
 
             title = str(mp.get("title", "") or "")
