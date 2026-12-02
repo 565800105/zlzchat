@@ -14,6 +14,7 @@ import time
 import uuid
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from typing import Any
 from urllib.parse import quote
 
@@ -39,6 +40,9 @@ from app.services.config_service import (
 from app.services.log_service import write_log
 
 logger = logging.getLogger(__name__)
+
+# 发布时间统一按北京时间(UTC+8)存储，避免依赖运行环境系统时区（Docker 默认 UTC）
+_CN_TZ = ZoneInfo("Asia/Shanghai")
 
 _UA = "WeRead/9.3.1 WRBrand/vivo Dalvik/2.1.0 (Linux; U; Android 14; V2171A Build/UP1A.231005.007)"
 _BROWSER_UA = (
@@ -672,11 +676,12 @@ class WxReadService:
                 pic_url=self.download_cover(str(mp.get("pic_url", "")), feed.wxs_id or "", original_id),
                 read_type="0",
             )
-            # 发布时间：秒级时间戳
+            # 发布时间：秒级时间戳 → 统一按北京时间(UTC+8)存 naive datetime
+            # 不用 fromtimestamp(ts)（依赖运行环境时区，Docker 默认 UTC 会差 8 小时）
             try:
                 ts = int(mp.get("time", 0))
                 if ts:
-                    article.publish_time = datetime.fromtimestamp(ts)
+                    article.publish_time = datetime.fromtimestamp(ts, tz=_CN_TZ).replace(tzinfo=None)
             except (ValueError, TypeError):
                 pass
 

@@ -5,10 +5,11 @@
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from html import escape
 from typing import Any
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -26,6 +27,25 @@ from app.services.crud import paginate, parse_ids
 from app.services.wxread import WxReadService
 
 router = APIRouter(prefix="/open", tags=["开放API"])
+
+_CN_TZ = ZoneInfo("Asia/Shanghai")
+
+
+def _as_cn_aware(dt: datetime) -> datetime:
+    """库里 publish_time 是 naive 的北京时间 → 转成带 +08:00 的 aware datetime。"""
+    return dt.replace(tzinfo=_CN_TZ) if dt.tzinfo is None else dt
+
+
+def _atom_time(dt: datetime) -> str:
+    """Atom/RFC3339：统一输出 UTC 并带 Z 后缀。"""
+    return _as_cn_aware(dt).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _rss_time(dt: datetime) -> str:
+    """RSS 2.0：带 +0800 偏移，阅读器能正确换算。"""
+    from email.utils import format_datetime
+
+    return format_datetime(_as_cn_aware(dt))
 
 
 def _check_key(key: str | None) -> None:
@@ -114,7 +134,7 @@ def _atom_feed(
     subtitle: str | None = None,
 ) -> Response:
     public_url = get_public_url()
-    updated = datetime.now().strftime("%Y-%m-%dT%H:%M:%SZ")
+    updated = _atom_time(datetime.now())
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<feed xmlns="http://www.w3.org/2005/Atom">',
@@ -130,7 +150,7 @@ def _atom_feed(
         lines.append(f"<logo>{logo}</logo>")
         lines.append(f"<icon>{logo}</icon>")
     for article in articles:
-        pub = article.publish_time.strftime("%Y-%m-%dT%H:%M:%SZ") if article.publish_time else updated
+        pub = _atom_time(article.publish_time) if article.publish_time else updated
         link = link_builder(article)
         lines.extend([
             "<entry>",
@@ -153,11 +173,8 @@ def _rss_feed(
     logo_url: str | None = None,
 ) -> Response:
     """RSS 2.0 输出（与 Atom 对称，供阅读器订阅）。"""
-    from email.utils import format_datetime
-
     public_url = get_public_url()
-    now = datetime.now()
-    build_date = format_datetime(now)
+    build_date = _rss_time(datetime.now())
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
@@ -174,11 +191,7 @@ def _rss_feed(
         logo = escape(absolute_resource_url(logo_url, public_url), quote=True)
         lines.append(f"<image><url>{logo}</url><title>{escape(title)}</title></image>")
     for article in articles:
-        pub = (
-            format_datetime(article.publish_time)
-            if article.publish_time
-            else build_date
-        )
+        pub = _rss_time(article.publish_time) if article.publish_time else build_date
         link = link_builder(article)
         lines.extend([
             "<item>",

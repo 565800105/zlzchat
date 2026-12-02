@@ -2,9 +2,12 @@
 FROM python:3.13-slim
 WORKDIR /app
 
-# 系统依赖（lxml、pillow 等可能需要编译）
+# 系统依赖（lxml、pillow 等可能需要编译）+ tzdata（保证 Asia/Shanghai 时区生效）
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential libxml2-dev libxslt1-dev \
+    build-essential libxml2-dev libxslt1-dev tzdata \
+    && ln -fs /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
+    && echo "Asia/Shanghai" > /etc/timezone \
+    && dpkg-reconfigure -f noninteractive tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 # Python 依赖
@@ -24,6 +27,7 @@ COPY frontend/dist/ /frontend/dist/
 ENV DATA_DIR=/app/data \
     HOST=0.0.0.0 \
     PORT=8100 \
+    TZ=Asia/Shanghai \
     PYTHONUNBUFFERED=1
 RUN mkdir -p /app/data
 

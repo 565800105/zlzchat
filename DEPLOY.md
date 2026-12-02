@@ -44,6 +44,7 @@ docker run -d --name zlzchat \
   --restart unless-stopped \
   -v "$PWD/data:/app/data" \
   -e DATA_DIR=/app/data \
+  -e TZ=Asia/Shanghai \
   -e DATABASE_URL="sqlite:////app/data/zlzchat.db" \
   zlzchat:latest
 ```
@@ -52,6 +53,7 @@ docker run -d --name zlzchat \
 - `-p 8000:8100`：宿主机 8000 → 容器 8100，局域网其他设备用 `http://NAS的IP:8000` 访问；若只允许 NAS 本机访问可改成 `-p 127.0.0.1:8000:8100`
 - `-v "$PWD/data:/app/data"`：宿主机 `./data` 挂载到容器 `/app/data`，SQLite 库和图片都存这里
 - `DATA_DIR=/app/data`：告诉程序图片和数据放这个目录
+- `TZ=Asia/Shanghai`：容器时区设为北京时间，避免发布时间等差 8 小时（镜像也已内置该时区）
 - `DATABASE_URL="sqlite:////app/data/zlzchat.db"`：用挂载卷里的 SQLite 库（四个斜杠 = 绝对路径）
 - 首次启动空库会自动建表 + 默认数据，无需手动初始化
 
@@ -65,6 +67,7 @@ docker run -d --name zlzchat \
   --restart unless-stopped \
   -v "$PWD/data:/app/data" \
   -e DATA_DIR=/app/data \
+  -e TZ=Asia/Shanghai \
   -e DATABASE_URL="mysql+pymysql://root:【密码】@MySQL地址:3308/zlzchatpython?charset=utf8mb4" \
   zlzchat:latest
 ```
@@ -85,6 +88,7 @@ services:
       - "8000:8100"
     environment:
       - DATA_DIR=/app/data
+      - TZ=Asia/Shanghai
       - DATABASE_URL=mysql+pymysql://root:【密码】@zlzchat-mysql:3306/zlzchatpython?charset=utf8mb4
     volumes:
       - ./data:/app/data
