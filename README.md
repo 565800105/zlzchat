@@ -60,6 +60,7 @@ docker run -d --name zlzchat \
   --restart unless-stopped \
   -v "$PWD/data:/app/data" \
   -e DATA_DIR=/app/data \
+  -e TZ=Asia/Shanghai \
   -e DATABASE_URL="sqlite:////app/data/zlzchat.db" \
   crpi-ah24egza1axyf372.cn-hangzhou.personal.cr.aliyuncs.com/docker-zlz/ck:latest
 ```
@@ -71,6 +72,7 @@ docker run -d --name zlzchat \
   --restart unless-stopped \
   -v "$PWD/data:/app/data" \
   -e DATA_DIR=/app/data \
+  -e TZ=Asia/Shanghai \
   -e DATABASE_URL="sqlite:////app/data/zlzchat.db" \
   crpi-ah24egza1axyf372.cn-hangzhou.personal.cr.aliyuncs.com/docker-zlz/ckarm64:latest
 ```
